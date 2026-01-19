@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bingo Master Pro - Elite Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #1e40af;
+            --deep-purple: #5b21b6;
+            --accent-gold: #d4af37;
+            --premium-yellow: #facc15;
+            --accent-black: #0f172a;
+            --bg-white: #f8fafc;
+        }
+        body {
+            background-color: var(--bg-white);
+            color: var(--accent-black);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+            width: 100vw;
+        }
+        #sidebar {
+            width: 80px;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            white-space: nowrap;
+            background-color: #020617;
+            border-right: 1px solid #1e293b;
+            position: fixed;
+            height: 100vh;
+            z-index: 50;
+        }
+        @media (min-width: 768px) {
+            #sidebar:hover {
+                width: 260px;
+            }
+        }
+        .sidebar-text {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        #sidebar:hover .sidebar-text {
+            opacity: 1;
+        }
+        
+        main {
+            margin-left: 80px;
+            width: calc(100% - 80px);
+            min-height: 100vh;
+        }
+
+        .bingo-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            transition: all 0.2s;
+            aspect-ratio: 1/1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .bingo-card.bought {
+            border-color: var(--accent-gold);
+            background-color: #fffbeb;
+            opacity: 0.8;
+        }
+        
+        .ball-drawn {
+            background: linear-gradient(135deg, #facc15, #a16207);
+            box-shadow: 0 10px 15px -3px rgba(161, 98, 7, 0.4);
+            border: 2px solid #fef08a;
+            animation: bounceIn 0.5s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .premium-shadow {
+            box-shadow: 0 10px 25px -5px rgba(212, 175, 55, 0.2);
+        }
+
+        /* WhatsApp Floating Button */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #25d366;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50px;
+            text-align: center;
+            font-size: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            color: white;
+        }
+
+        @media (max-width: 640px) {
+            .text-3xl { font-size: 1.5rem; line-height: 2rem; }
+            .p-10 { padding: 1.5rem; }
+            .w-36 { width: 6rem; height: 6rem; }
+            .text-7xl { font-size: 3rem; }
+            .whatsapp-float { width: 50px; height: 50px; font-size: 25px; bottom: 15px; right: 15px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<!-- Botón de WhatsApp -->
+<a href="https://wa.me/584243814698?text=Deseo%20servicio" class="whatsapp-float" target="_blank" title="Contactar por WhatsApp">
+    <i class="fab fa-whatsapp"></i>
+</a>
+
+<div id="app" class="flex">
+    <!-- Pantalla de Autenticación -->
+    <div id="auth-screen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 bg-opacity-95 p-4">
+        <div class="bg-white p-6 md:p-8 rounded-2xl shadow-2xl w-full max-w-md border-t-4 border-yellow-500">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-4xl font-black tracking-tight text-slate-900 italic">BINGO <span class="text-yellow-600">PRO</span></h1>
+                <p class="text-slate-500 text-xs md:text-sm font-medium">Elite Edition • Sorteos Premium</p>
+            </div>
+            
+            <div id="login-form">
+                <div class="space-y-4">
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-4 top-4 text-slate-400"></i>
+                        <input type="text" id="username" placeholder="Usuario" class="w-full p-3 pl-11 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-yellow-500 outline-none transition">
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-4 top-4 text-slate-400"></i>
+                        <input type="password" id="password" placeholder="Contraseña" class="w-full p-3 pl-11 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-yellow-500 outline-none transition">
+                    </div>
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-slate-900 hover:bg-yellow-600 text-white font-bold py-3 mt-8 rounded-xl shadow-lg transition duration-300">Entrar al Club</button>
+                <p class="text-center mt-6 text-sm text-slate-500">¿No tienes cuenta? <a href="#" onclick="toggleAuth()" class="text-yellow-700 font-bold hover:underline">Registrarse</a></p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <div class="space-y-4">
+                    <input type="text" id="reg-username" placeholder="Nuevo Usuario" class="w-full p-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-yellow-500 outline-none transition">
+                    <input type="email" id="reg-email" placeholder="Correo Electrónico" class="w-full p-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-yellow-500 outline-none transition">
+                    <input type="password" id="reg-password" placeholder="Contraseña" class="w-full p-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-yellow-500 outline-none transition">
+                </div>
+                <button onclick="handleRegister()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 mt-8 rounded-xl shadow-lg transition duration-300">Crear Cuenta Premium</button>
+                <p class="text-center mt-6 text-sm text-slate-500">¿Ya eres socio? <a href="#" onclick="toggleAuth()" class="text-slate-900 font-bold hover:underline">Iniciar Sesión</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menú Lateral -->
+    <aside id="sidebar" class="text-white h-screen flex flex-col shrink-0">
+        <div class="p-6 mb-8 flex items-center">
+            <div class="min-w-[32px] w-8 h-8 bg-gradient-to-tr from-yellow-400 to-yellow-700 rounded-lg flex items-center justify-center font-bold text-slate-900 shadow-lg">B</div>
+            <span class="sidebar-text ml-4 font-black text-xl tracking-wider text-yellow-500">BINGO PRO</span>
+        </div>
+
+        <nav class="flex-grow space-y-2 px-3">
+            <button onclick="showSection('lobby')" class="w-full flex items-center p-3 rounded-xl hover:bg-slate-800 transition group">
+                <i class="fas fa-gem min-w-[20px] text-yellow-600 group-hover:text-yellow-400"></i>
+                <span class="sidebar-text ml-4 text-xs">Lobby Elite</span>
+            </button>
+            <button onclick="showSection('game')" class="w-full flex items-center p-3 rounded-xl hover:bg-slate-800 transition group relative">
+                <i class="fas fa-play-circle min-w-[20px] text-slate-400 group-hover:text-yellow-500"></i>
+                <span class="sidebar-text ml-4 text-xs">En Vivo</span>
+                <span id="live-dot" class="hidden absolute top-3 left-7 w-2 h-2 bg-yellow-500 rounded-full animate-ping"></span>
+            </button>
+            <button onclick="showSection('history')" class="w-full flex items-center p-3 rounded-xl hover:bg-slate-800 transition group">
+                <i class="fas fa-crown min-w-[20px] text-slate-400 group-hover:text-yellow-500"></i>
+                <span class="sidebar-text ml-4 text-xs">Ganadores</span>
+            </button>
+            <button onclick="showSection('profile')" class="w-full flex items-center p-3 rounded-xl hover:bg-slate-800 transition group">
+                <i class="fas fa-user-cog min-w-[20px] text-slate-400 group-hover:text-yellow-500"></i>
+                <span class="sidebar-text ml-4 text-xs">Mi Perfil</span>
+            </button>
+            <div id="admin-nav" class="hidden pt-4 mt-4 border-t border-slate-800">
+                <button onclick="showSection('admin')" class="w-full flex items-center p-3 rounded-xl bg-yellow-900/20 text-yellow-500 hover:bg-yellow-900/40 transition">
+                    <i class="fas fa-key min-w-[20px]"></i>
+                    <span class="sidebar-text ml-4 text-xs">Admin Panel</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="p-4 mt-auto border-t border-slate-800 bg-slate-900/50">
+            <div class="flex items-center p-2 mb-2">
+                <div class="min-w-[40px] w-10 h-10 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 border border-yellow-600 flex items-center justify-center font-bold text-yellow-500" id="user-avatar">?</div>
+                <div class="sidebar-text ml-3 overflow-hidden">
+                    <p class="font-bold text-sm truncate text-white" id="side-username">User</p>
+                    <p class="text-xs text-yellow-500 font-black side-balance-text">0.00 Bs</p>
+                </div>
+            </div>
+            <button onclick="logout()" class="w-full flex items-center p-3 text-red-400 hover:bg-red-950/30 rounded-xl transition group">
+                <i class="fas fa-sign-out-alt min-w-[20px]"></i>
+                <span class="sidebar-text ml-4 font-black text-[10px] uppercase tracking-widest">Salir</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Área de Contenido -->
+    <main class="p-4 md:p-8">
+        
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+            <div class="flex-grow bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between w-full premium-shadow">
+                <div class="flex items-center gap-3 md:gap-5">
+                    <div class="bg-yellow-100 p-2 md:p-4 rounded-xl md:rounded-2xl">
+                        <i class="fas fa-hourglass-half text-yellow-700 md:text-2xl animate-pulse"></i>
+                    </div>
+                    <div>
+                        <p class="text-[8px] md:text-[10px] text-slate-400 uppercase font-black tracking-widest">Siguiente Sorteo</p>
+                        <p id="timer-display" class="text-xl md:text-3xl font-mono font-black text-slate-800 leading-none">02:00</p>
+                        <div class="mt-1 flex items-center gap-1">
+                            <i class="fas fa-wallet text-yellow-600 text-[10px]"></i>
+                            <span class="text-[10px] md:text-xs font-black text-yellow-700 side-balance-text">0.00 Bs.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-[8px] md:text-[10px] text-slate-400 uppercase font-black tracking-widest">Bote Acumulado</p>
+                    <p id="jackpot-display" class="text-xl md:text-3xl font-black text-yellow-600">0 Bs.</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Lobby adaptable -->
+        <section id="lobby-section">
+            <div id="active-tickets-view" class="mb-6 hidden">
+                <h3 class="text-lg font-black text-slate-800 mb-3 flex items-center gap-2">
+                    <i class="fas fa-ticket-alt text-yellow-600"></i> Mis Cartones
+                </h3>
+                <div id="lobby-active-cards" class="flex flex-wrap gap-2 md:gap-4"></div>
+            </div>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-black text-slate-800">Selección</h2>
+                <div id="status-tag" class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-[10px] font-black uppercase tracking-tighter shadow-sm animate-pulse">
+                    Abierto
+                </div>
+            </div>
+            <div id="cards-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-2 md:gap-3"></div>
+        </section>
+
+        <!-- Juego Adaptable -->
+        <section id="game-section" class="hidden">
+            <div class="max-w-5xl mx-auto space-y-6">
+                <div class="bg-slate-900 p-6 md:p-10 rounded-[2rem] shadow-2xl border-b-8 border-yellow-600 text-center relative overflow-hidden">
+                    <h3 class="text-yellow-500 font-black uppercase text-[10px] tracking-widest mb-4">Bola Extraída</h3>
+                    <div id="current-ball" class="w-24 h-24 md:w-36 md:h-36 mx-auto rounded-full ball-drawn flex items-center justify-center text-4xl md:text-7xl font-black text-white shadow-inner">--</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                    <h4 class="font-black text-slate-700 mb-3 text-[10px] uppercase tracking-widest">Historial</h4>
+                    <div id="balls-history" class="flex flex-wrap gap-1 md:gap-2"></div>
+                </div>
+                <div>
+                    <h3 class="font-black text-xl mb-4 flex items-center text-slate-800">
+                        <i class="fas fa-layer-group mr-2 text-yellow-600"></i> Mi Jugada
+                    </h3>
+                    <div id="my-live-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Historia Adaptable -->
+        <section id="history-section" class="hidden">
+            <h2 class="text-xl font-black mb-4">Salón de la Fama</h2>
+            <div class="bg-white rounded-xl shadow-xl overflow-x-auto border border-slate-100 premium-shadow">
+                <table class="w-full text-left min-w-[400px]">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="p-3 text-[10px] font-black text-slate-400 uppercase">Socio</th>
+                            <th class="p-3 text-[10px] font-black text-slate-400 uppercase text-center">Ticket</th>
+                            <th class="p-3 text-[10px] font-black text-slate-400 uppercase text-right">Premio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-list"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Perfil Adaptable -->
+        <section id="profile-section" class="hidden">
+            <div class="max-w-md mx-auto bg-white p-6 md:p-10 rounded-[2rem] shadow-2xl border border-slate-100">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-yellow-100 rounded-full mx-auto flex items-center justify-center mb-3">
+                        <i class="fas fa-user-tie text-2xl text-yellow-700"></i>
+                    </div>
+                    <h2 class="text-xl font-black">Mi Perfil</h2>
+                </div>
+                <div class="space-y-4">
+                    <input type="text" id="prof-user" class="w-full p-3 bg-slate-50 border rounded-xl text-sm font-bold">
+                    <input type="email" id="prof-email" class="w-full p-3 bg-slate-50 border rounded-xl text-sm font-bold">
+                    <input type="password" id="prof-pass" placeholder="Nueva Clave" class="w-full p-3 bg-slate-50 border rounded-xl text-sm">
+                    <button onclick="updateProfile()" class="w-full bg-slate-900 text-white font-black py-4 rounded-xl uppercase text-[10px] tracking-widest shadow-lg">Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Adaptable -->
+        <section id="admin-section" class="hidden">
+            <h2 class="text-xl font-black mb-4">Admin Panel</h2>
+            <div class="bg-white rounded-xl shadow-xl overflow-x-auto">
+                <table class="w-full text-left min-w-[700px]">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="p-3 text-[10px] font-black uppercase">Socio</th>
+                            <th class="p-3 text-[10px] font-black uppercase">Capital</th>
+                            <th class="p-3 text-[10px] font-black uppercase text-center">Gestión</th>
+                            <th class="p-3 text-[10px] font-black uppercase text-center">Recarga Directa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-user-list"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Modal Maestro Admin -->
+<div id="admin-modal" class="fixed inset-0 bg-slate-950/90 hidden z-[110] items-center justify-center p-4 backdrop-blur-sm">
+    <!-- Panel Edición Datos -->
+    <div id="admin-edit-panel" class="bg-white rounded-[2rem] p-6 w-full max-w-sm shadow-2xl border-t-8 border-yellow-600 hidden">
+        <h3 class="text-xl font-black mb-2">Editar Socio</h3>
+        <p class="text-[10px] text-slate-400 uppercase tracking-widest mb-6">Panel de Control Maestro</p>
+        
+        <div class="space-y-3 mb-6">
+            <div>
+                <label class="text-[8px] font-black text-slate-400 uppercase">Nombre de Usuario</label>
+                <input type="text" id="edit-user-name" class="w-full p-3 border rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="text-[8px] font-black text-slate-400 uppercase">Correo Electrónico</label>
+                <input type="email" id="edit-user-email" class="w-full p-3 border rounded-xl text-sm">
+            </div>
+            <div>
+                <label class="text-[8px] font-black text-slate-400 uppercase">Nueva Contraseña</label>
+                <input type="password" id="edit-user-pass" class="w-full p-3 border rounded-xl text-sm" placeholder="Dejar vacío para no cambiar">
+            </div>
+            <div>
+                <label class="text-[8px] font-black text-slate-400 uppercase">Ajuste de Saldo (Bs)</label>
+                <input type="number" id="edit-user-balance" class="w-full p-3 border rounded-xl font-black text-yellow-700">
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <button onclick="saveAdminEdit()" class="w-full py-3 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase shadow-lg">Actualizar Datos</button>
+            <div class="flex gap-2">
+                <button onclick="deleteUser()" class="flex-1 py-3 bg-red-100 text-red-700 rounded-xl font-black text-[10px] uppercase hover:bg-red-200 transition">Eliminar Cuenta</button>
+                <button onclick="closeAdminModal()" class="flex-1 py-3 text-[10px] font-black uppercase text-slate-400">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Recarga Rápida -->
+    <div id="admin-recharge-panel" class="bg-white rounded-[2rem] p-6 w-full max-w-xs shadow-2xl border-t-8 border-green-600 hidden">
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 bg-green-100 rounded-full mx-auto flex items-center justify-center mb-3">
+                <i class="fas fa-coins text-green-700"></i>
+            </div>
+            <h3 class="text-xl font-black">Recargar Socio</h3>
+            <p id="recharge-target-name" class="text-[10px] text-slate-500 font-bold uppercase"></p>
+        </div>
+        
+        <div class="mb-6">
+            <label class="text-[8px] font-black text-slate-400 uppercase block mb-1">Monto a Añadir (Bs)</label>
+            <input type="number" id="quick-recharge-amount" class="w-full p-4 border rounded-xl text-2xl font-black text-center text-green-700 outline-none focus:ring-2 focus:ring-green-500" placeholder="0.00">
+        </div>
+
+        <div class="flex gap-2">
+            <button onclick="processQuickRecharge()" class="flex-[2] py-3 bg-green-700 text-white rounded-xl font-black text-[10px] uppercase shadow-lg">Confirmar Recarga</button>
+            <button onclick="closeAdminModal()" class="flex-1 py-3 text-[10px] font-black uppercase text-slate-400">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-4 right-4 left-20 md:left-auto bg-slate-900 text-white px-6 py-4 rounded-xl shadow-2xl hidden z-[200] border-l-4 border-yellow-500 text-xs font-bold transition-all">
+    <div id="toast-msg"></div>
+</div>
+
+<script>
+    let dbUsers = JSON.parse(localStorage.getItem('bingo_v2_users')) || [
+        { username: 'Yexon123', password: '123', email: 'admin@bingo.pro', balance: 10000, isAdmin: true }
+    ];
+    let winnersHistory = JSON.parse(localStorage.getItem('bingo_v2_history')) || [];
+    let currentUser = null;
+    let currentAdminTarget = null;
+    let gameState = { timer: 120, isPlaying: false, pool: [], drawn: [], ticketsSold: [], jackpot: 0, interval: null };
+
+    window.onload = () => { renderLobby(); renderHistory(); startTimer(); };
+
+    function handleLogin() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        const user = dbUsers.find(x => x.username === u && x.password === p);
+        if (user) { currentUser = user; initSession(); } 
+        else { showToast("Error de acceso"); }
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('reg-username').value;
+        const e = document.getElementById('reg-email').value;
+        const p = document.getElementById('reg-password').value;
+        if (!u || !p) return showToast("Falta info");
+        if (dbUsers.some(x => x.username === u)) return showToast("Ya existe");
+        const newUser = { username: u, email: e, password: p, balance: 200, isAdmin: false };
+        dbUsers.push(newUser); saveDB(); currentUser = newUser; initSession();
+    }
+
+    function initSession() {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('side-username').innerText = currentUser.username;
+        document.getElementById('user-avatar').innerText = currentUser.username[0].toUpperCase();
+        document.getElementById('prof-user').value = currentUser.username;
+        document.getElementById('prof-email').value = currentUser.email;
+        if(currentUser.isAdmin) document.getElementById('admin-nav').classList.remove('hidden');
+        else document.getElementById('admin-nav').classList.add('hidden');
+        updateBalanceUI(); showSection('lobby'); updateLobbyActiveTickets();
+    }
+
+    function logout() {
+        currentUser = null;
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        showToast("Sesión cerrada");
+    }
+
+    function toggleAuth() {
+        document.getElementById('login-form').classList.toggle('hidden');
+        document.getElementById('register-form').classList.toggle('hidden');
+    }
+
+    function startTimer() {
+        setInterval(() => {
+            if (!gameState.isPlaying) {
+                gameState.timer--;
+                if (gameState.timer <= 0) startDraw();
+                updateTimerUI();
+            }
+        }, 1000);
+    }
+
+    function startDraw() {
+        if (gameState.ticketsSold.length === 0) { gameState.timer = 120; return; }
+        gameState.isPlaying = true; 
+        gameState.drawn = [];
+        gameState.pool = Array.from({length: 90}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        document.getElementById('live-dot').classList.remove('hidden');
+        document.getElementById('status-tag').innerText = "EN VIVO";
+        renderLobby(); 
+        showSection('game'); 
+        renderMyLiveCards();
+        gameState.interval = setInterval(() => {
+            if (gameState.pool.length > 0) {
+                const n = gameState.pool.pop();
+                gameState.drawn.push(n);
+                processBall(n);
+            } else finishGame("Empate.");
+        }, 3000);
+    }
+
+    function processBall(num) {
+        document.getElementById('current-ball').innerText = num;
+        const hist = document.getElementById('balls-history');
+        const ball = document.createElement('div');
+        ball.className = "w-7 h-7 md:w-9 md:h-9 rounded-full bg-slate-800 text-yellow-500 border border-yellow-700 flex items-center justify-center text-[10px] font-black shadow-lg";
+        ball.innerText = num;
+        hist.prepend(ball);
+        
+        // Marcado instantáneo en la vista actual
+        document.querySelectorAll(`.n-${num}`).forEach(el => el.classList.add('bg-yellow-500', 'text-slate-900', 'gold-text'));
+        
+        // Verificación de Ganador
+        gameState.ticketsSold.forEach(t => {
+            if (t.numbers.every(n => gameState.drawn.includes(n))) finishGame(`¡BINGO! Ganador: ${t.username}`, t);
+        });
+    }
+
+    function finishGame(msg, winnerTicket = null) {
+        clearInterval(gameState.interval); showToast(msg);
+        if (winnerTicket) {
+            const user = dbUsers.find(u => u.username === winnerTicket.username);
+            if (user) {
+                user.balance += gameState.jackpot;
+                winnersHistory.unshift({ name: user.username, ticket: winnerTicket.id, prize: gameState.jackpot.toFixed(2), date: new Date().toLocaleTimeString() });
+                saveDB(); renderHistory(); if(currentUser && currentUser.username === user.username) updateBalanceUI();
+            }
+        }
+        setTimeout(() => {
+            gameState.isPlaying = false; gameState.timer = 120; gameState.ticketsSold = []; gameState.drawn = []; gameState.jackpot = 0;
+            document.getElementById('balls-history').innerHTML = ''; document.getElementById('current-ball').innerText = '--';
+            document.getElementById('live-dot').classList.add('hidden');
+            document.getElementById('status-tag').innerText = "Abierto";
+            updateJackpotUI(); renderLobby(); showSection('lobby'); updateLobbyActiveTickets();
+        }, 5000);
+    }
+
+    function renderLobby() {
+        const grid = document.getElementById('cards-grid');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 100; i++) {
+            const sold = gameState.ticketsSold.find(t => t.id === i);
+            const card = document.createElement('button');
+            card.className = `bingo-card ${sold ? 'bought' : (gameState.isPlaying ? 'opacity-50' : 'hover:border-yellow-500 transition-all')}`;
+            card.disabled = sold || gameState.isPlaying;
+            card.innerHTML = `<span class="text-[7px] font-black text-slate-300">#${i}</span><i class="fas fa-ticket-alt text-lg ${sold ? 'text-slate-400' : 'text-yellow-600'}"></i><span class="text-[7px] font-bold">${sold ? 'Vendido' : '100Bs'}</span>`;
+            if (!sold && !gameState.isPlaying) card.onclick = () => buyTicket(i);
+            grid.appendChild(card);
+        }
+    }
+
+    function updateLobbyActiveTickets() {
+        if (!currentUser) return;
+        const my = gameState.ticketsSold.filter(t => t.username === currentUser.username);
+        const view = document.getElementById('active-tickets-view');
+        const container = document.getElementById('lobby-active-cards');
+        if (my.length > 0 && !gameState.isPlaying) {
+            view.classList.remove('hidden');
+            container.innerHTML = my.map(t => `<div class="bg-yellow-600 text-white p-2 rounded-xl text-center min-w-[50px] font-black text-xs">#${t.id}</div>`).join('');
+        } else { view.classList.add('hidden'); }
+    }
+
+    function generateUniqueNumbers() {
+        let nums = [];
+        while(nums.length < 15) {
+            let r = Math.floor(Math.random() * 90) + 1;
+            if(nums.indexOf(r) === -1) nums.push(r);
+        }
+        return nums.sort((a, b) => a - b);
+    }
+
+    function buyTicket(id) {
+        if (!currentUser || currentUser.balance < 100) return showToast("Sin fondos");
+        currentUser.balance -= 100;
+        gameState.ticketsSold.push({ 
+            id: id, 
+            username: currentUser.username, 
+            numbers: generateUniqueNumbers() 
+        });
+        gameState.jackpot += 95; updateBalanceUI(); updateJackpotUI(); renderLobby(); updateLobbyActiveTickets(); saveDB();
+    }
+
+    // MODIFICADO: Ahora detecta qué números marcar al renderizar basándose en gameState.drawn
+    function renderMyLiveCards() {
+        const cont = document.getElementById('my-live-cards');
+        cont.innerHTML = '';
+        if(!currentUser) return;
+        const my = gameState.ticketsSold.filter(t => t.username === currentUser.username);
+        if (my.length === 0) { cont.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Sin cartones activos</p>'; return; }
+        
+        my.forEach(t => {
+            const div = document.createElement('div');
+            div.className = "bg-white p-4 rounded-2xl border-t-4 border-yellow-600 shadow-lg";
+            
+            // Generamos las celdas de números. Si el número está en gameState.drawn, añadimos las clases de marcado.
+            const gridHTML = t.numbers.map(n => {
+                const isDrawn = gameState.drawn.includes(n);
+                const markClass = isDrawn ? 'bg-yellow-500 text-slate-900 gold-text' : '';
+                return `<div class="p-1 border rounded text-center text-xs font-black n-${n} ${markClass}">${n}</div>`;
+            }).join('');
+
+            div.innerHTML = `<div class="mb-3 text-[8px] font-black opacity-40 uppercase">Ticket #${t.id}</div>
+                <div class="grid grid-cols-5 gap-1">${gridHTML}</div>`;
+            cont.appendChild(div);
+        });
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = winnersHistory.map(h => `<tr class="border-b text-xs"><td class="p-3 font-bold">${h.name}</td><td class="p-3 text-center">#${h.ticket}</td><td class="p-3 text-right font-black text-yellow-600">${h.prize}Bs</td></tr>`).join('');
+    }
+
+    function renderAdminUsers() {
+        const list = document.getElementById('admin-user-list');
+        list.innerHTML = dbUsers.map((u, i) => `
+            <tr class="border-b text-xs">
+                <td class="p-3 font-black">${u.username} ${u.isAdmin ? '<span class="text-[8px] bg-yellow-600 text-white px-1 rounded ml-1">MASTER</span>' : ''}</td>
+                <td class="p-3 font-bold text-slate-600">${u.balance.toFixed(2)}Bs</td>
+                <td class="p-3 text-center">
+                    <button onclick="openAdminEdit(${i})" class="bg-slate-900 text-yellow-500 w-8 h-8 rounded-lg flex items-center justify-center mx-auto hover:bg-slate-800 transition">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </td>
+                <td class="p-3 text-center">
+                    <button onclick="openQuickRecharge(${i})" class="bg-green-100 text-green-700 w-8 h-8 rounded-lg flex items-center justify-center mx-auto hover:bg-green-200 transition">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </td>
+            </tr>`).join('');
+    }
+
+    window.openAdminEdit = (i) => {
+        currentAdminTarget = i;
+        const u = dbUsers[i];
+        document.getElementById('edit-user-name').value = u.username;
+        document.getElementById('edit-user-email').value = u.email || '';
+        document.getElementById('edit-user-pass').value = '';
+        document.getElementById('edit-user-balance').value = u.balance;
+        
+        document.getElementById('admin-modal').classList.replace('hidden', 'flex');
+        document.getElementById('admin-edit-panel').classList.remove('hidden');
+        document.getElementById('admin-recharge-panel').classList.add('hidden');
+    };
+
+    window.openQuickRecharge = (i) => {
+        currentAdminTarget = i;
+        document.getElementById('recharge-target-name').innerText = dbUsers[i].username;
+        document.getElementById('quick-recharge-amount').value = '';
+        
+        document.getElementById('admin-modal').classList.replace('hidden', 'flex');
+        document.getElementById('admin-recharge-panel').classList.remove('hidden');
+        document.getElementById('admin-edit-panel').classList.add('hidden');
+    };
+
+    window.closeAdminModal = () => {
+        document.getElementById('admin-modal').classList.replace('flex', 'hidden');
+        document.getElementById('admin-edit-panel').classList.add('hidden');
+        document.getElementById('admin-recharge-panel').classList.add('hidden');
+    };
+
+    window.processQuickRecharge = () => {
+        const amt = parseFloat(document.getElementById('quick-recharge-amount').value);
+        if (isNaN(amt) || amt <= 0) return showToast("Monto inválido");
+        
+        dbUsers[currentAdminTarget].balance += amt;
+        saveDB(); renderAdminUsers();
+        if (currentUser && currentUser.username === dbUsers[currentAdminTarget].username) updateBalanceUI();
+        closeAdminModal(); showToast(`Recarga exitosa para ${dbUsers[currentAdminTarget].username}`);
+    };
+
+    window.saveAdminEdit = () => {
+        const u = dbUsers[currentAdminTarget];
+        u.username = document.getElementById('edit-user-name').value;
+        u.email = document.getElementById('edit-user-email').value;
+        u.balance = parseFloat(document.getElementById('edit-user-balance').value) || 0;
+        const newPass = document.getElementById('edit-user-pass').value;
+        if(newPass) u.password = newPass;
+        
+        saveDB(); renderAdminUsers();
+        if (currentUser && currentUser.username === u.username) initSession();
+        closeAdminModal(); showToast("Datos actualizados");
+    };
+
+    window.deleteUser = () => {
+        if(dbUsers[currentAdminTarget].isAdmin) return showToast("No puedes eliminar al Admin Maestro");
+        if(!confirm("¿Seguro que quieres eliminar este socio?")) return;
+        dbUsers.splice(currentAdminTarget, 1);
+        saveDB(); renderAdminUsers();
+        closeAdminModal(); showToast("Cuenta eliminada");
+    };
+
+    function showSection(id) {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+        document.getElementById(`${id}-section`).classList.remove('hidden');
+        if(id === 'admin') renderAdminUsers();
+        if(id === 'lobby') updateLobbyActiveTickets();
+        if(id === 'game') renderMyLiveCards();
+    }
+
+    function updateBalanceUI() { 
+        if(!currentUser) return; 
+        const balances = document.querySelectorAll('.side-balance-text');
+        balances.forEach(el => el.innerText = `${currentUser.balance.toFixed(2)} Bs.`);
+    }
+
+    function updateJackpotUI() { document.getElementById('jackpot-display').innerText = `${gameState.jackpot.toFixed(2)} Bs.`; }
+    function updateTimerUI() {
+        const m = Math.floor(gameState.timer / 60).toString().padStart(2, '0');
+        const s = (gameState.timer % 60).toString().padStart(2, '0');
+        document.getElementById('timer-display').innerText = `${m}:${s}`;
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-msg').innerText = msg;
+        t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function saveDB() { localStorage.setItem('bingo_v2_users', JSON.stringify(dbUsers)); localStorage.setItem('bingo_v2_history', JSON.stringify(winnersHistory)); }
+
+    function updateProfile() {
+        currentUser.username = document.getElementById('prof-user').value;
+        currentUser.email = document.getElementById('prof-email').value;
+        const p = document.getElementById('prof-pass').value;
+        if(p) currentUser.password = p;
+        saveDB(); initSession(); showToast("Perfil Guardado");
+    }
+</script>
+</body>
+</html>
